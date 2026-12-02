@@ -3,6 +3,7 @@
  * Modules share one card component rendered from MODULE_SECTIONS JSON config.
  * UI layout only; data/API behavior unchanged.
  */
+
 import { useCallback, useEffect, useState, type ElementType, type ReactNode } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
