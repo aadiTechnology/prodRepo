@@ -168,7 +168,7 @@ export default function HomeworkDetails() {
           <PageHeader
             links={[
               { title: "Homework", path: "/homework" },
-              { title: "Details", path: "#" },
+              { title: "Homework Details", path: "#" },
             ]}
             homePath="/"
           />

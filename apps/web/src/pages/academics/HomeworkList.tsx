@@ -37,6 +37,7 @@ import {
 } from "@mui/icons-material";
 import { useSnackbar } from "notistack";
 import { PageHeader, PageLayout } from "../../components/layout";
+import { moduleScreenSx, moduleTextStyle } from "../../theme/moduleScreenTypography";
 import { AppCard } from "../../components/primitives";
 import {
   ListPageLayout,
@@ -324,6 +325,7 @@ export default function HomeworkList() {
     return (
       <PageLayout
         pageBackground
+        sx={moduleScreenSx}
         header={
           <PageHeader
             links={[{ title: "Homework", path: "#" }]}
@@ -784,11 +786,7 @@ export default function HomeworkList() {
                   loading={controller.loading}
                   emptyMessage="No tasks found."
                   getRowKey={(row) => row.id}
-                  getRowSx={(row) =>
-                    !row.is_viewed
-                      ? { fontWeight: 700, color: colorTokens.text.primary }
-                      : { fontWeight: 500 }
-                  }
+                  getRowSx={(row) => moduleTextStyle(!row.is_viewed)}
                   renderRowActions={renderHomeworkActions}
                   stickyHeader
                   size="small"
@@ -831,6 +829,7 @@ export default function HomeworkList() {
                     <Grid key={hw.id} size={{ xs: 12, sm: 6, md: 6, lg: 4 }}>
                       <Card
                         variant="outlined"
+                        onClick={() => navigate(`/homework/${hw.id}`)}
                         sx={{
                           borderRadius: "16px",
                           borderColor: colorTokens.border.default,
@@ -838,6 +837,7 @@ export default function HomeworkList() {
                           height: "100%",
                           display: "flex",
                           flexDirection: "column",
+                          cursor: "pointer",
                           transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
                           boxShadow: "0 2px 8px rgba(0, 0, 0, 0.02)",
                           "&:hover": {
@@ -854,7 +854,7 @@ export default function HomeworkList() {
                             display: "flex",
                             flexDirection: "column",
                             gap: 1.5,
-                            fontWeight: hw.is_viewed ? 500 : 700,
+                            ...moduleTextStyle(!hw.is_viewed),
                           }}
                         >
                           {/* Subject and State */}
@@ -892,8 +892,10 @@ export default function HomeworkList() {
                           <Typography
                             variant="h6"
                             sx={{
+                              fontFamily: "inherit",
+                              fontStyle: "inherit",
                               fontWeight: "inherit",
-                              color: colorTokens.text.primary,
+                              color: "inherit",
                               lineHeight: 1.35,
                               display: "-webkit-box",
                               WebkitLineClamp: 2,
@@ -1064,6 +1066,7 @@ export default function HomeworkList() {
   return (
     <ListPageLayout
       onRefresh={() => controller.fetchHomework({ silent: true })}
+      pageSx={moduleScreenSx}
       header={
         <PageHeader
           links={[{ title: "Homework", path: "#" }]}
@@ -1136,11 +1139,7 @@ export default function HomeworkList() {
           loading={controller.loading}
           emptyMessage={listConfig.uiPolicy.emptyMessage}
           getRowKey={(row) => row.id}
-          getRowSx={(row) =>
-            !row.is_viewed
-              ? { fontWeight: 700, color: colorTokens.text.primary }
-              : { fontWeight: 500 }
-          }
+          getRowSx={(row) => moduleTextStyle(!row.is_viewed)}
           renderRowActions={renderHomeworkActions}
           stickyHeader
           size="small"

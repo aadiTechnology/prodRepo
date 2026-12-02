@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 import type { NavLink } from "../layout";
 /**
  * Grid size for MUI Grid2 `size` prop (responsive breakpoints).
@@ -142,4 +143,6 @@ export type BaseFormProps<T extends Record<string, unknown>> = {
   formTestId?: string;
   /** Stable test hook for the confirmation dialog. */
   confirmDialogTestId?: string;
+  /** Page-level font and color. Does not change form behavior. */
+  pageSx?: SxProps<Theme>;
 };

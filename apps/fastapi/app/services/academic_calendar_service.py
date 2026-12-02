@@ -20,7 +20,7 @@ from app.schemas.academic_calendar import (
     AcademicCalendarStatus,
     HolidayRowStatus,
 )
-from app.utils.holiday_storage import unpack_holiday_description
+from app.utils.holiday_storage import holiday_visible_for_viewer, unpack_holiday_description
 
 _MIN_YEAR = 2000
 _MAX_YEAR = 2100
@@ -83,37 +83,6 @@ def _validate_calendar_year_month(year: int, month: int) -> None:
         raise ValidationException("Invalid year/month combination") from exc
 
 
-def _holiday_visible_for_viewer(
-    *,
-    audience_type: str,
-    class_ids: list[int],
-    division_ids: list[int],
-    viewer_kind: str,
-    viewer_scopes: set[tuple[int, int | None]],
-) -> bool:
-    if viewer_kind == "admin":
-        return True
-
-    # Students/parents should not see staff-only holidays.
-    if audience_type in {"TEACHER", "ADMIN"}:
-        return False
-
-    if not viewer_scopes:
-        return False
-
-    # For student-targeted audiences, match class/division targeting.
-    if audience_type in {"STUDENT", "ALL"}:
-        for class_id, div_id in viewer_scopes:
-            if div_id is not None and div_id in division_ids:
-                return True
-            if class_id in class_ids:
-                return True
-        return False
-
-    # Unknown/legacy audience values are hidden for non-admin viewers.
-    return False
-
-
 def get_academic_calendar(
     db: Session,
     *,
@@ -173,7 +142,7 @@ def get_academic_calendar(
     for h in rows:
         aud, class_ids, division_ids, _, _, _ = unpack_holiday_description(getattr(h, "description", None))
         audience_type = (aud or "STUDENT").strip().upper()
-        if not _holiday_visible_for_viewer(
+        if not holiday_visible_for_viewer(
             audience_type=audience_type,
             class_ids=class_ids,
             division_ids=division_ids,

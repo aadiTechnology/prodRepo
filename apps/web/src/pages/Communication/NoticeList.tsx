@@ -9,6 +9,7 @@ import { useNoticeListController } from "../../hooks/useNoticeListController";
 import { useNoticePermissions } from "../../hooks/useNoticePermissions";
 import { createNoticeListConfig, renderNoticeRowActions } from "./NoticeList.listConfig";
 import type { Notice } from "../../types/notice";
+import { moduleScreenSx, moduleTextStyle } from "../../theme/moduleScreenTypography";
 
 export default function NoticeList() {
   const navigate = useNavigate();
@@ -79,6 +80,7 @@ export default function NoticeList() {
   return (
     <ListPageLayout
       onRefresh={() => c.fetchNotices()}
+      pageSx={moduleScreenSx}
       header={
         <>
           <PageHeader
@@ -128,11 +130,7 @@ export default function NoticeList() {
         loading={c.tableLoading}
         emptyMessage={listConfig.uiPolicy.emptyMessage}
         getRowKey={(row) => row.id}
-        getRowSx={(row) =>
-          !row.is_viewed
-            ? { fontWeight: 700, color: "text.primary" }
-            : { fontWeight: 500 }
-        }
+        getRowSx={(row) => moduleTextStyle(!row.is_viewed)}
         renderRowActions={(row) => {
           const actions = listConfig.actions.rowActions(row);
           return renderNoticeRowActions({

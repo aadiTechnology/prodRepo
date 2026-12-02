@@ -21,6 +21,7 @@ import {
 } from "@mui/icons-material";
 import { useSnackbar } from "notistack";
 import BaseForm from "../../components/reusable/BaseForm";
+import { moduleScreenSx } from "../../theme/moduleScreenTypography";
 import PrimaryActionButton from "../../components/reusable/PrimaryActionButton";
 import ApplicableToClassSelector from "../../components/reusable/ApplicableToClassSelector";
 import { FormSectionLabel } from "../../components/reusable";
@@ -1046,6 +1047,7 @@ export default function CreateActivityGallery() {
         onClose={() => setPreviewMedia(null)}
       />
       <BaseForm
+        pageSx={moduleScreenSx}
         formConfig={formConfig}
         formData={formData}
         setFormData={setFormData}

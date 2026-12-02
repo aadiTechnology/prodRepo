@@ -11,6 +11,7 @@ import {
 } from "../../components/reusable";
 import { PageHeader } from "../../components/layout";
 import ConfirmDialog from "../../components/semantic/ConfirmDialog";
+import { MODULE_FONT_FAMILY, moduleScreenSx, moduleTextStyle } from "../../theme/moduleScreenTypography";
 import { useAuth } from "../../context/AuthContext";
 import { useRBAC } from "../../context/RBACContext";
 import { DEFAULT_LIST_ROWS_PER_PAGE } from "../../utils/listPagination";
@@ -203,7 +204,7 @@ export default function SyllabusList() {
               underline="hover"
               variant="body2"
               data-testid={`link-attachment-${row.id}`}
-              sx={{ fontWeight: 600 }}
+              sx={{ fontFamily: MODULE_FONT_FAMILY, fontWeight: 600 }}
               onClick={(e) => e.stopPropagation()}
             >
               {row.attachment.file_name}
@@ -226,6 +227,7 @@ export default function SyllabusList() {
   return (
     <ListPageLayout
       onRefresh={() => fetchList({ silent: true })}
+      pageSx={moduleScreenSx}
       data-testid="page-syllabus-list"
       header={
         <>
@@ -282,6 +284,7 @@ export default function SyllabusList() {
         loading={loading}
         emptyMessage="No syllabus records found."
         getRowKey={(row) => row.id}
+        getRowSx={() => moduleTextStyle(false)}
         data-testid="table-syllabus-list"
         rowTestId={(row) => `row-syllabus-${row.id}`}
         renderRowActions={

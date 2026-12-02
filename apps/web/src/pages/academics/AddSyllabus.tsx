@@ -4,6 +4,7 @@ import { Alert, Box, Button, IconButton, Tooltip, Typography } from "@mui/materi
 import { Delete as DeleteIcon } from "@mui/icons-material";
 import { useSnackbar } from "notistack";
 import BaseForm from "../../components/reusable/BaseForm";
+import { moduleScreenSx } from "../../theme/moduleScreenTypography";
 import { ListPageLayout } from "../../components/reusable";
 import { PageHeader } from "../../components/layout";
 import { useAuth } from "../../context/AuthContext";
@@ -375,6 +376,7 @@ export default function AddSyllabus() {
   if (!canAccess) {
     return (
       <ListPageLayout
+        pageSx={moduleScreenSx}
         data-testid="page-add-syllabus-denied"
         header={
           <PageHeader
@@ -395,6 +397,7 @@ export default function AddSyllabus() {
 
   return (
     <BaseForm<FormData>
+      pageSx={moduleScreenSx}
       pageTestId={isEditMode ? "page-edit-syllabus" : "page-add-syllabus"}
       formTestId={isEditMode ? "form-edit-syllabus" : "form-add-syllabus"}
       formConfig={formConfig}

@@ -514,7 +514,9 @@ def _homework_matches_scope(hw: Homework, scope: ClassDivisionScope) -> bool:
     if scope.class_division_id is None:
         if hw.class_division_id is not None:
             return False
-    elif hw.class_division_id is None or hw.class_division_id != scope.class_division_id:
+    elif hw.class_division_id is not None and int(hw.class_division_id) != int(scope.class_division_id):
+        # Class-wide homework (no division) is visible to every division in that class,
+        # matching the homework list filter.
         return False
     if scope.allowed_subject_ids is None:
         return True

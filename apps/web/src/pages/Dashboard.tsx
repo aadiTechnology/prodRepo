@@ -789,70 +789,6 @@ interface SnapCardProps {
   sub?: React.ReactNode;
   onClick?: () => void;
 }
-const genderChipLabelSx = {
-  display: "inline-flex",
-  alignItems: "center",
-  px: 1,
-  py: 0,
-  fontSize: "11px",
-  fontWeight: 700,
-  lineHeight: 1.25,
-};
-
-const GenderCountChip = ({
-  tooltip,
-  count,
-  variant,
-}: {
-  tooltip: string;
-  count: number;
-  variant: "boys" | "girls";
-}) => {
-  const isBoys = variant === "boys";
-  const label = isBoys ? `♂ ${count}` : `♀ ${count}`;
-
-  return (
-    <Tooltip
-      title={tooltip}
-      arrow
-      placement="bottom"
-      enterDelay={150}
-      slotProps={{
-        popper: {
-          sx: { zIndex: (theme) => theme.zIndex.tooltip + 2 },
-        },
-        tooltip: {
-          sx: { fontSize: "12px", fontWeight: 600 },
-        },
-      }}
-    >
-      <Box
-        component="span"
-        onClick={(event) => event.stopPropagation()}
-        onMouseDown={(event) => event.stopPropagation()}
-        sx={{ display: "inline-flex", cursor: "default" }}
-      >
-        <Chip
-          label={label}
-          size="small"
-          aria-label={`${tooltip} ${label}`}
-          sx={{
-            height: 26,
-            bgcolor: isBoys ? C.blueGlass : "rgba(236,72,153,0.12)",
-            color: isBoys ? C.blue : "#EC4899",
-            borderRadius: "6px",
-            border: `1px solid ${isBoys ? "rgba(37,99,235,0.2)" : "rgba(236,72,153,0.25)"}`,
-            "& .MuiChip-label": {
-              ...genderChipLabelSx,
-              color: "inherit",
-            },
-          }}
-        />
-      </Box>
-    </Tooltip>
-  );
-};
-
 const SnapCard: React.FC<SnapCardProps> = ({ title, value, icon, accentColor, glassBg, sub, onClick }) => (
   <GCard sx={{ cursor: onClick ? "pointer" : "default", height: "100%" }}>
     <Box
@@ -2510,29 +2446,10 @@ interface TeacherViewProps {
   attMaxDate?: string;
 }
 
-const TEACHER_KPI_DEFAULT   = ["kpi_students", "kpi_present", "kpi_absent", "kpi_pct"];
-const TEACHER_CARDS_DEFAULT = ["card_att", "card_profile", "card_homework", "card_notices"];
-const TEACHER_CARDS_SUBJECT = ["card_homework", "card_profile", "card_att", "card_notices"];
+const TEACHER_CARDS_DEFAULT = ["card_homework", "card_notices", "card_att", "card_profile"];
+const TEACHER_CARDS_SUBJECT = ["card_homework", "card_notices", "card_att", "card_profile"];
 const TEACHER_FULL_WIDTH_CARDS = new Set(["card_homework", "card_notices"]);
 const TEACHER_COMPACT_CARDS = new Set(["card_att", "card_profile"]);
-
-function aggregateTeacherDivisionStats(classes: TeacherDashboardData["assigned_classes"]) {
-  const seen = new Set<string>();
-  let students = 0;
-  let boys = 0;
-  let girls = 0;
-  let newMonth = 0;
-  classes.forEach((c) => {
-    const key = `${c.class_id}-${c.division_id}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    students += c.student_count;
-    boys += c.boys_count;
-    girls += c.girls_count;
-    newMonth += c.new_this_month;
-  });
-  return { students, boys, girls, newMonth, divisions: seen.size };
-}
 
 const TeacherDashboardView: React.FC<TeacherViewProps> = ({
   data,
@@ -2559,139 +2476,18 @@ const TeacherDashboardView: React.FC<TeacherViewProps> = ({
     return data.assigned_classes.filter((c) => c.class_id === activeClassId);
   }, [data.assigned_classes, selectedClassId, classes]);
 
-  const divisionStats = aggregateTeacherDivisionStats(scopedClasses);
   const primaryAssignment = classTeacherSlots[0] ?? scopedClasses[0];
 
-  const kpiDrag = useSortableDrag("teacher_kpi_v3", TEACHER_KPI_DEFAULT);
   const cardDrag = useSortableDrag(
-    "teacher_cards_v9",
+    "teacher_cards_v10",
     isSubjectFocused ? TEACHER_CARDS_SUBJECT : TEACHER_CARDS_DEFAULT
   );
 
   // ── Derived stats ──────────────────────────────────────────────────────────
   const attData = attOverride ?? data.today_attendance;
   const { present, absent, half_day, leave } = attData;
-  const presentBoys = attData.present_boys ?? 0;
-  const presentGirls = attData.present_girls ?? 0;
-  const absentBoys = attData.absent_boys ?? 0;
-  const absentGirls = attData.absent_girls ?? 0;
-  const presentTotal = present + half_day;
   const totalAtt = present + absent + half_day + leave;
   const attPct = totalAtt > 0 ? ((present + half_day * 0.5) / totalAtt) * 100 : 0;
-
-  const totalStudents = divisionStats.students;
-  const totalBoys = divisionStats.boys;
-  const totalGirls = divisionStats.girls;
-
-  const kpiGenderRow = (boys: number, girls: number) => (
-    <Box
-      onClick={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-      sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", mt: 0.25 }}
-    >
-      <GenderCountChip tooltip="Boys" count={boys} variant="boys" />
-      <GenderCountChip tooltip="Girls" count={girls} variant="girls" />
-    </Box>
-  );
-
-  // ── KPI renderer ───────────────────────────────────────────────────────────
-  const renderKpi = (id: string) => {
-    switch (id) {
-      case "kpi_students":
-        return (
-          <SnapCard
-            title="Total Students"
-            value={totalStudents}
-            icon={<PeopleIcon fontSize="small" />}
-            accentColor={C.purple}
-            glassBg={C.purpleGlass}
-            onClick={() => navigate("/students")}
-            sub={
-              <>
-                <Sparkline color={C.purple} delay={0} />
-                {kpiGenderRow(totalBoys, totalGirls)}
-              </>
-            }
-          />
-        );
-      case "kpi_present":
-        return (
-          <SnapCard
-            title="Present Students"
-            value={totalAtt === 0 ? "—" : presentTotal}
-            icon={<PresentIcon fontSize="small" />}
-            accentColor={C.green}
-            glassBg={C.greenGlass}
-            onClick={() => navigate("/attendance/mark")}
-            sub={
-              <>
-                <Sparkline color={C.green} delay={0.2} />
-                {totalAtt === 0 ? (
-                  <Typography variant="caption" sx={{ color: C.muted, fontWeight: 700 }}>
-                    Not marked yet
-                  </Typography>
-                ) : (
-                  kpiGenderRow(presentBoys, presentGirls)
-                )}
-              </>
-            }
-          />
-        );
-      case "kpi_absent":
-        return (
-          <SnapCard
-            title="Absent Students"
-            value={totalAtt === 0 ? "—" : absent}
-            icon={<AbsentIcon fontSize="small" />}
-            accentColor={C.red}
-            glassBg={C.redGlass}
-            onClick={() => navigate("/attendance/report")}
-            sub={
-              <>
-                <Sparkline color={C.red} delay={0.4} />
-                {totalAtt === 0 ? (
-                  <Typography variant="caption" sx={{ color: C.muted, fontWeight: 700 }}>
-                    Not marked yet
-                  </Typography>
-                ) : (
-                  kpiGenderRow(absentBoys, absentGirls)
-                )}
-              </>
-            }
-          />
-        );
-      case "kpi_pct":
-        return (
-          <SnapCard
-            title="Attendance Rate"
-            value={totalAtt === 0 ? "—" : `${attPct.toFixed(1)}%`}
-            icon={<AttendanceIcon fontSize="small" />}
-            accentColor={attPct >= 75 ? C.green : C.amber}
-            glassBg={attPct >= 75 ? C.greenGlass : C.amberGlass}
-            onClick={() => navigate("/attendance/report")}
-            sub={
-              <>
-                <Sparkline color={attPct >= 75 ? C.green : C.amber} delay={0.6} />
-                <Chip
-                  label={totalAtt === 0 ? "Not marked yet" : attPct >= 75 ? "On track" : "Needs attention"}
-                  size="small"
-                  sx={{
-                    bgcolor: attPct >= 75 ? C.greenGlass : C.amberGlass,
-                    color: attPct >= 75 ? C.green : C.amber,
-                    fontWeight: 700,
-                    height: 18,
-                    fontSize: "11px",
-                    borderRadius: "5px",
-                  }}
-                />
-              </>
-            }
-          />
-        );
-      default:
-        return null;
-    }
-  };
 
   // ── Card content renderer (SortableSection is applied in the return loop) ──
   const renderCardContent = (id: string) => {
@@ -2800,7 +2596,7 @@ const TeacherDashboardView: React.FC<TeacherViewProps> = ({
                 <Box sx={{ textAlign: "center", py: 4 }}>
                   <HomeworkIcon sx={{ fontSize: 44, color: C.muted, mb: 1 }} />
                   <Typography variant="body2" sx={{ color: C.muted, fontWeight: 600, mb: 2 }}>
-                    No homework assigned yet.
+                    No homework from the last two days.
                   </Typography>
                   <Button variant="contained" size="small" onClick={() => navigate("/homework/assign")}
                     sx={{ borderRadius: "9px", textTransform: "none", fontWeight: 700, bgcolor: C.blue, boxShadow: "none" }}>
@@ -2887,18 +2683,6 @@ const TeacherDashboardView: React.FC<TeacherViewProps> = ({
 
   return (
     <Grid container spacing={{ xs: 2, md: 2.5 }}>
-      {/* ── Row 1: KPI snap cards — individually draggable ── */}
-      <Grid item xs={12}>
-        <SortableKpiRow
-          items={kpiDrag.order}
-          activeId={kpiDrag.activeId}
-          onDragStart={kpiDrag.onDragStart}
-          onDragEnd={kpiDrag.onDragEnd}
-          onDragCancel={kpiDrag.onDragCancel}
-          renderItem={renderKpi}
-        />
-      </Grid>
-
       <Grid item xs={12}>
         <SortableCardGrid
           items={cardDrag.order}
@@ -3186,140 +2970,38 @@ const StudentFeeCollectionCard: React.FC<
 // ═══════════════════════════════════════════════════════════════════════════════
 // 3. STUDENT DASHBOARD
 // ═══════════════════════════════════════════════════════════════════════════════
-/** Set true to show the student homework banner on the dashboard. */
-const STUDENT_SHOW_HOMEWORK = false;
+/** Today's homework card is shown on the student dashboard. */
+const STUDENT_SHOW_HOMEWORK = true;
 
-const STUDENT_KPI_DEFAULT  = ["s_kpi_att", "s_kpi_present"];
-// Pending HW KPI removed per QA — homework status remains on the s_homework card below.
-// const STUDENT_KPI_DEFAULT  = ["s_kpi_att", "s_kpi_present", "s_kpi_hw"];
-const STUDENT_CARDS_DEFAULT = ["s_att", "s_profile", "s_homework", "s_notices", "s_fee_summary", "s_fee_due"];
+const STUDENT_CARDS_DEFAULT = ["s_homework", "s_notices", "s_profile", "s_att", "s_fee_summary", "s_fee_due"];
 const STUDENT_FULL_WIDTH_CARDS = new Set(
   STUDENT_SHOW_HOMEWORK ? ["s_homework", "s_notices"] : ["s_notices"]
 );
 const STUDENT_COMPACT_CARDS = new Set(["s_fee_summary", "s_fee_due", "s_att", "s_profile"]);
+const STUDENT_FEE_CARDS = new Set(["s_fee_summary", "s_fee_due"]);
 
 const StudentDashboardView: React.FC<{
   data: StudentDashboardData;
   feeWidget: StudentFeeWidgetProps;
-}> = ({ data, feeWidget }) => {
+  canViewFees: boolean;
+}> = ({ data, feeWidget, canViewFees }) => {
   const navigate = useNavigate();
-  const { profile, attendance, /* fee_status, */ class_teacher, homework, recent_notices } = data;
+  const { profile, attendance, /* fee_status, */ class_teacher, recent_notices } = data;
   // Fee fields — uncomment with s_kpi_fees / s_fee cards below
   // const { total_fee, total_paid, total_balance, is_overdue, next_due_date } = fee_status;
   // const feePct = total_fee > 0 ? (total_paid / total_fee) * 100 : 0;
   // const fmtINR = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
-  const kpiDrag = useSortableDrag("student_kpi_v2", STUDENT_KPI_DEFAULT);
-  const cardDrag = useSortableDrag("student_cards_v8", STUDENT_CARDS_DEFAULT);
+  const cardDrag = useSortableDrag("student_cards_v9", STUDENT_CARDS_DEFAULT);
   const visibleCardIds = React.useMemo(
-    () => cardDrag.order.filter((id) => STUDENT_SHOW_HOMEWORK || id !== "s_homework"),
-    [cardDrag.order]
+    () =>
+      cardDrag.order.filter((id) => {
+        if (!STUDENT_SHOW_HOMEWORK && id === "s_homework") return false;
+        if (!canViewFees && STUDENT_FEE_CARDS.has(id)) return false;
+        return true;
+      }),
+    [canViewFees, cardDrag.order]
   );
-
-  const renderKpi = (id: string) => {
-    const totalDays = attendance.present + attendance.absent;
-    switch (id) {
-      case "s_kpi_att":
-        return (
-          <SnapCard
-            title="Attendance"
-            value={`${attendance.percentage.toFixed(1)}%`}
-            icon={<AttendanceIcon fontSize="small" />}
-            accentColor={attendance.percentage >= 75 ? C.green : C.red}
-            glassBg={attendance.percentage >= 75 ? C.greenGlass : C.redGlass}
-            onClick={() => navigate("/attendance/report")}
-            sub={
-              <>
-                <Sparkline color={attendance.percentage >= 75 ? C.green : C.red} delay={0} />
-                <Chip
-                  label={attendance.percentage >= 75 ? "On Track" : "Needs Improvement"}
-                  size="small"
-                  sx={{
-                    bgcolor: attendance.percentage >= 75 ? C.greenGlass : C.redGlass,
-                    color: attendance.percentage >= 75 ? C.green : C.red,
-                    fontWeight: 700, height: 18, fontSize: "11px", borderRadius: "5px",
-                  }}
-                />
-              </>
-            }
-          />
-        );
-      case "s_kpi_present":
-        return (
-          <SnapCard
-            title="Present Days"
-            value={String(attendance.present)}
-            icon={<PresentIcon fontSize="small" />}
-            accentColor={C.green}
-            glassBg={C.greenGlass}
-            onClick={() => navigate("/attendance/report")}
-            sub={
-              <>
-                <Sparkline color={C.green} delay={0.2} />
-                <Typography variant="caption" sx={{ color: C.green, fontWeight: 700 }}>
-                  of {totalDays} school days
-                </Typography>
-              </>
-            }
-          />
-        );
-      /* Pending HW KPI removed — see s_homework card for homework status.
-      case "s_kpi_hw":
-        return (
-          <SnapCard
-            title="Pending HW"
-            value={String(homework.pending_count)}
-            icon={<HomeworkIcon fontSize="small" />}
-            accentColor={homework.pending_count > 0 ? C.amber : C.green}
-            glassBg={homework.pending_count > 0 ? C.amberGlass : C.greenGlass}
-            onClick={() => navigate("/homework")}
-            sub={
-              <>
-                <Sparkline color={homework.pending_count > 0 ? C.amber : C.green} delay={0.4} />
-                <Chip
-                  label={homework.pending_count === 0 ? "All Done ✓" : `${homework.pending_count} assignment${homework.pending_count !== 1 ? "s" : ""}`}
-                  size="small"
-                  sx={{
-                    bgcolor: homework.pending_count > 0 ? C.amberGlass : C.greenGlass,
-                    color: homework.pending_count > 0 ? C.amber : C.green,
-                    fontWeight: 700, height: 18, fontSize: "11px", borderRadius: "5px",
-                  }}
-                />
-              </>
-            }
-          />
-        );
-      */
-      /* Fee KPI — hidden for students; restore when fee module is enabled
-      case "s_kpi_fees":
-        return (
-          <SnapCard
-            title="Fee Balance"
-            value={fmtINR(total_balance)}
-            icon={<FeeIcon fontSize="small" />}
-            accentColor={total_balance > 0 ? C.red : C.green}
-            glassBg={total_balance > 0 ? C.redGlass : C.greenGlass}
-            onClick={() => navigate("/fees/student-ledger")}
-            sub={
-              <>
-                <Sparkline color={total_balance > 0 ? C.red : C.green} delay={0.6} />
-                <Chip
-                  label={is_overdue ? "Dues Pending" : "Cleared ✓"}
-                  size="small"
-                  sx={{
-                    bgcolor: is_overdue ? C.amberGlass : C.greenGlass,
-                    color: is_overdue ? C.amber : C.green,
-                    fontWeight: 700, height: 18, fontSize: "11px", borderRadius: "5px",
-                  }}
-                />
-              </>
-            }
-          />
-        );
-      */
-      default: return null;
-    }
-  };
 
   const renderCard = (id: string) => {
     switch (id) {
@@ -3451,65 +3133,66 @@ const StudentDashboardView: React.FC<{
         );
       */
 
-      case "s_homework":
+      case "s_homework": {
         if (!STUDENT_SHOW_HOMEWORK) return null;
+        const todayHw = data.today_homework ?? [];
         return (
-          <Box
-            sx={{
-              px: { xs: 2, sm: 2.5 },
-              py: { xs: 1.5, sm: 1.75 },
-              borderRadius: C.radius.md,
-              bgcolor: homework.pending_count > 0 ? "#FEF2F2" : "#F0FDF4",
-              border: `1px solid ${homework.pending_count > 0 ? "#FECACA" : "#BBF7D0"}`,
-              boxShadow: C.shadow,
-              display: "flex",
-              flexDirection: { xs: "column", sm: "row" },
-              alignItems: { xs: "flex-start", sm: "center" },
-              justifyContent: "space-between",
-              gap: 1.5,
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
-              <Box
-                sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: C.radius.sm,
-                  bgcolor: homework.pending_count > 0 ? C.redGlass : C.greenGlass,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <HomeworkIcon sx={{ fontSize: 18, color: homework.pending_count > 0 ? C.red : C.green }} />
-              </Box>
-              <Typography sx={{ fontSize: { xs: "0.82rem", sm: "0.9rem" }, fontWeight: 700, color: C.slateText, lineHeight: 1.45 }}>
-                {homework.pending_count > 0
-                  ? `You have ${homework.pending_count} pending assignment${homework.pending_count !== 1 ? "s" : ""}`
-                  : "All homework assignments are complete — great going!"}
-              </Typography>
-            </Box>
-            <Button
-              variant="contained"
-              size="small"
-              onClick={() => navigate("/homework")}
-              sx={{
-                borderRadius: C.radius.sm,
-                textTransform: "none",
-                fontWeight: 700,
-                fontSize: "0.8rem",
-                bgcolor: C.brand,
-                boxShadow: "none",
-                flexShrink: 0,
-                px: 2,
-                "&:hover": { bgcolor: C.brandDark },
-              }}
-            >
-              Go to Homework
-            </Button>
-          </Box>
+          <GCard>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <CardHeader
+                title="My Today's Homework"
+                icon={<HomeworkIcon color="primary" sx={{ fontSize: 20 }} />}
+                action={
+                  <Button size="small" endIcon={<ArrowIcon />} onClick={() => navigate("/homework")}
+                    sx={{ color: C.blue, fontWeight: 700, textTransform: "none", fontSize: 12 }}>
+                    View All
+                  </Button>
+                }
+              />
+              {todayHw.length === 0 ? (
+                <Typography variant="body2" sx={{ color: C.muted, py: 3, textAlign: "center" }}>
+                  No homework for today.
+                </Typography>
+              ) : (
+                <Box sx={{ mt: 1 }}>
+                  {todayHw.map((item, i) => (
+                    <Box
+                      key={item.id}
+                      onClick={() => navigate(`/homework/${item.id}`)}
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 1,
+                        px: 1.5,
+                        py: 1.2,
+                        borderRadius: "10px",
+                        cursor: "pointer",
+                        borderBottom: i < todayHw.length - 1 ? `1px solid ${C.border}` : "none",
+                        "&:hover": { bgcolor: C.blueGlass },
+                      }}
+                    >
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 700, color: C.slateText, fontSize: "13px" }} noWrap>
+                          {item.title}
+                        </Typography>
+                        {item.subject_name ? (
+                          <Typography variant="caption" sx={{ color: C.muted, fontSize: "11px" }}>
+                            {item.subject_name}
+                          </Typography>
+                        ) : null}
+                      </Box>
+                      <Typography sx={{ fontSize: "12px", color: C.muted, fontWeight: 600, flexShrink: 0 }}>
+                        {item.submission_date ? `Due ${item.submission_date}` : "Today"}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </CardContent>
+          </GCard>
         );
+      }
 
       case "s_notices":
         return (
@@ -3536,17 +3219,6 @@ const StudentDashboardView: React.FC<{
 
   return (
     <Grid container spacing={{ xs: 2, md: 2.5 }}>
-      <Grid item xs={12}>
-        <SortableKpiRow
-          items={kpiDrag.order}
-          activeId={kpiDrag.activeId}
-          onDragStart={kpiDrag.onDragStart}
-          onDragEnd={kpiDrag.onDragEnd}
-          onDragCancel={kpiDrag.onDragCancel}
-          renderItem={renderKpi}
-        />
-      </Grid>
-
       <Grid item xs={12}>
         <SortableCardGrid
           items={visibleCardIds}
@@ -3606,7 +3278,7 @@ export default function Dashboard() {
     onAcademicYearChange: feeOverview.setAcademicYearId,
   };
   const isStudentDashboard = data?.role === "STUDENT";
-  const studentFee = useStudentFeeWidgets(isStudentDashboard);
+  const studentFee = useStudentFeeWidgets(isStudentDashboard && canViewFees);
   const studentFeeWidget: StudentFeeWidgetProps = {
     overview: studentFee.overview,
     loading: studentFee.loading,
@@ -3869,7 +3541,11 @@ export default function Dashboard() {
             attMaxDate={attMaxDate}
           />
         ) : (
-          <StudentDashboardView data={data.data as StudentDashboardData} feeWidget={studentFeeWidget} />
+          <StudentDashboardView
+            data={data.data as StudentDashboardData}
+            feeWidget={studentFeeWidget}
+            canViewFees={canViewFees}
+          />
         ))}
 
       <style>{`

@@ -31,6 +31,7 @@ import { useActivityGalleryPermissions } from "../../hooks/useActivityGalleryPer
 import activityGalleryService from "../../api/services/activityGalleryService";
 import type { ActivityGalleryListItem, GalleryType } from "../../types/activityGallery";
 import { createActivityGalleryListConfig } from "./ActivityGalleryList.listConfig";
+import { moduleScreenSx, moduleTextStyle } from "../../theme/moduleScreenTypography";
 import { colorTokens } from "../../tokens/colors";
 
 const GALLERY_PATH = "/activity-management/photo-video-gallery";
@@ -150,6 +151,7 @@ export default function ActivityGalleryList() {
     <ListPageLayout
       onRefresh={() => c.fetchGalleries()}
       pageBackground
+      pageSx={moduleScreenSx}
       contentPaddingSize="none"
       header={
         <>
@@ -216,6 +218,7 @@ export default function ActivityGalleryList() {
         data={c.items}
         loading={c.tableLoading}
         emptyMessage={listConfig.uiPolicy.emptyMessage}
+        getRowSx={() => moduleTextStyle(false)}
         fixedLayout
         actionsColumnWidth={GALLERY_ACTIONS_COLUMN_WIDTH}
         getRowKey={(row) => row.id}

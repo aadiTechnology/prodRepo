@@ -18,6 +18,7 @@ import { useRBAC } from "../../context/RBACContext";
 import { isTeacherNoticeUser } from "../../utils/noticeAudience";
 import ApplicableToClassSelector from "../../components/reusable/ApplicableToClassSelector";
 import BaseForm from "../../components/reusable/BaseForm";
+import { moduleScreenSx } from "../../theme/moduleScreenTypography";
 import { useFormManager } from "../../hooks/useFormManager";
 import type { FormValidationConfig } from "../../utils/formValidation";
 import { mapApiErrorsToFields, validateForm } from "../../utils/formValidation";
@@ -859,6 +860,7 @@ export default function CreateNotice() {
 
   return (
     <BaseForm<CreateNoticeFormData>
+      pageSx={moduleScreenSx}
       formConfig={formConfig}
       formData={formData}
       setFormData={setFormData}

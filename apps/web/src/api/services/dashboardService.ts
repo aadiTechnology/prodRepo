@@ -196,6 +196,7 @@ export interface StudentDashboardData {
   fee_status: StudentFeeStatus;
   class_teacher: string | null;
   homework: StudentHomeworkSummary;
+  today_homework?: TeacherHomeworkItem[];
   recent_notices: RecentNoticeItem[];
 }
 

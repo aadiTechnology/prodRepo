@@ -40,6 +40,8 @@ export interface ListPageLayoutProps {
   refreshing?: boolean;
   /** Disable pull-to-refresh while keeping onRefresh for future use. */
   pullToRefreshDisabled?: boolean;
+  /** Styles applied to the page stack, including the header. */
+  pageSx?: SxProps<Theme>;
 }
 
 export default function ListPageLayout({
@@ -54,6 +56,7 @@ export default function ListPageLayout({
   onRefresh,
   refreshing,
   pullToRefreshDisabled = false,
+  pageSx,
 }: ListPageLayoutProps) {
   const innerSx: SxProps<Theme> = scrollableFormContent
     ? {
@@ -77,7 +80,7 @@ export default function ListPageLayout({
       };
 
   const page = (
-    <PageLayout header={header} pageBackground={pageBackground} maxWidth={maxWidth} data-testid={dataTestId}>
+    <PageLayout header={header} pageBackground={pageBackground} maxWidth={maxWidth} data-testid={dataTestId} sx={pageSx}>
       <AppCard
         paddingSize={contentPaddingSize}
         sx={{

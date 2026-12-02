@@ -14,6 +14,74 @@ _META_HEADER = "HOLIDAY_META_V1"
 _ALLOWED_DB_HOLIDAY_TYPES = frozenset({"PUBLIC_HOLIDAY", "ACADEMIC_BREAK", "NON_TEACHING_DAY"})
 
 
+# Dashboard "Recent Notices & Holidays" badge keys. Legacy CHECK values have no
+# separate label and stay under Holiday.
+_DASHBOARD_NOTICE_TYPE_BY_LABEL = {
+    "holiday": "HOLIDAY",
+    "public_holiday": "HOLIDAY",
+    "academic_break": "HOLIDAY",
+    "non_teaching_day": "HOLIDAY",
+    "event": "EVENT",
+    "exam": "EXAM",
+}
+
+
+def holiday_visible_for_viewer(
+    *,
+    audience_type: str,
+    class_ids: list[int],
+    division_ids: list[int],
+    viewer_kind: str,
+    viewer_scopes: set[tuple[int, int | None]],
+) -> bool:
+    """Whether this holiday belongs on a viewer's calendar and dashboard.
+
+    Admins see every holiday. Everyone else only sees a holiday when it is
+    aimed at students and one of their class or division ids is selected.
+    """
+    if viewer_kind == "admin":
+        return True
+
+    # Students, parents, and teachers should not see staff-only holidays.
+    if audience_type in {"TEACHER", "ADMIN"}:
+        return False
+
+    if not viewer_scopes:
+        return False
+
+    # For student-targeted audiences, match class/division targeting.
+    if audience_type in {"STUDENT", "ALL"}:
+        for class_id, div_id in viewer_scopes:
+            if div_id is not None and div_id in division_ids:
+                return True
+            if class_id in class_ids:
+                return True
+        return False
+
+    # Unknown/legacy audience values are hidden for non-admin viewers.
+    return False
+
+
+def dashboard_notice_type_for_holiday(
+    holiday_type: str | None,
+    description: str | None,
+) -> str:
+    """Notice type for the dashboard card.
+
+    Exam and Event are stored as ``holiday_type_label`` inside the description
+    meta because ``holiday_type`` is limited to legacy CHECK values. Rows with
+    no label stay Holiday.
+    """
+    _, _, _, _, htype_label, _ = unpack_holiday_description(description)
+    raw = (htype_label or holiday_type or "").strip()
+    if not raw:
+        return "HOLIDAY"
+    mapped = _DASHBOARD_NOTICE_TYPE_BY_LABEL.get(raw.lower().replace(" ", "_"))
+    if mapped:
+        return mapped
+    return raw
+
+
 def coerce_holiday_type_for_db(user_input: str) -> tuple[str, str | None]:
     """Map UI free text to (DB column value, optional holiday_type_label for HOLIDAY_META_V1).
 

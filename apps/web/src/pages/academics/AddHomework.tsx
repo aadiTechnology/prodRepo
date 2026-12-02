@@ -22,6 +22,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { mapApiErrorsToFields, type FormValidationConfig } from "../../utils/formValidation";
 import { useFormManager } from "../../hooks/useFormManager";
 import BaseForm from "../../components/reusable/BaseForm";
+import { moduleScreenSx } from "../../theme/moduleScreenTypography";
 import { FormSectionLabel } from "../../components/reusable";
 import { homeworkService, type HomeworkAttachment } from "../../api/services/homeworkService";
 import {
@@ -712,6 +713,7 @@ export default function AddHomework() {
 
   return (
     <BaseForm
+      pageSx={moduleScreenSx}
       formConfig={formConfig}
       formData={formData}
       setFormData={setFormData}

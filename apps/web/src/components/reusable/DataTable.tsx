@@ -202,6 +202,8 @@ export default function DataTable<T extends object>({
                         px: 2,
                         fontSize: "0.875rem",
                         borderBottom: `1px solid ${colorTokens.border.subtle}`,
+                        fontFamily: "inherit",
+                        fontStyle: "inherit",
                         fontWeight: "inherit",
                         whiteSpace: { xs: 'nowrap', sm: 'normal' },
                       })}

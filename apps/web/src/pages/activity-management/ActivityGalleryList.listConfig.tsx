@@ -4,6 +4,7 @@ import type { NavigateFunction } from "react-router-dom";
 import type { ListConfig } from "../../components/reusable/listFramework.types";
 import type { ActivityGalleryListItem, GalleryType } from "../../types/activityGallery";
 import { formatShortDate } from "../../utils/formatters";
+import { MODULE_FONT_FAMILY } from "../../theme/moduleScreenTypography";
 
 const GALLERY_PATH = "/activity-management/photo-video-gallery";
 
@@ -82,7 +83,9 @@ export function createActivityGalleryListConfig({
             <Typography
               variant="body2"
               sx={{
+                fontFamily: MODULE_FONT_FAMILY,
                 fontWeight: 700,
+                color: "text.primary",
                 whiteSpace: "normal",
                 wordBreak: "break-word",
               }}

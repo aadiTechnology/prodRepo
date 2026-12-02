@@ -5,6 +5,7 @@
  */
 
 import { ReactNode } from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { PageContainer } from "../primitives";
 import { Stack } from "../primitives";
 
@@ -20,6 +21,8 @@ export interface PageLayoutProps {
   spacing?: number;
   /** Stable test hook for the page root container. */
   "data-testid"?: string;
+  /** Extra styles for the page stack (font, color) without changing layout. */
+  sx?: SxProps<Theme>;
 }
 
 export default function PageLayout({
@@ -29,13 +32,14 @@ export default function PageLayout({
   maxWidth = "lg",
   spacing = 3,
   "data-testid": dataTestId,
+  sx,
 }: PageLayoutProps) {
   return (
     <PageContainer maxWidth={maxWidth} pageBackground={pageBackground} data-testid={dataTestId}>
       <Stack
         direction="column"
         spacing={spacing}
-        sx={{ flex: 1, minHeight: 0, minWidth: 0, width: "100%" }}
+        sx={[{ flex: 1, minHeight: 0, minWidth: 0, width: "100%" }, ...(sx ? [sx] : [])] as SxProps<Theme>}
       >
         {header}
         {children}

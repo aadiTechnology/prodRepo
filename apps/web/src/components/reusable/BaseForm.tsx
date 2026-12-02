@@ -60,6 +60,7 @@ export default function BaseForm<T extends Record<string, unknown>>({
   pageTestId,
   formTestId,
   confirmDialogTestId,
+  pageSx,
 }: BaseFormProps<T>) {
   const formId = useId();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -149,6 +150,7 @@ export default function BaseForm<T extends Record<string, unknown>>({
         contentPaddingSize="none"
         scrollableFormContent
         data-testid={pageTestId}
+        pageSx={pageSx}
         header={
           <Box sx={{ mb: 2 }}>
             <PageHeader

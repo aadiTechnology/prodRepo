@@ -15,7 +15,13 @@ from app.models.teacher import Teacher
 from app.models.student_attendance import StudentAttendance
 from app.models.student_invoice import StudentInvoice
 from app.models.holiday import Holiday
+from app.utils.holiday_storage import (
+    dashboard_notice_type_for_holiday,
+    holiday_visible_for_viewer,
+    unpack_holiday_description,
+)
 from app.repositories import notice_repository
+from app.services.homework_access import resolve_homework_viewer_context
 from app.services.notice_access import NoticeViewerContext
 from app.services import fee_report_service, notice_service, profile_image_service
 from app.services.enrollment_document_storage import resolve_document_url
@@ -55,11 +61,45 @@ router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
 
 # ─── Helper: fetch recent published notices + upcoming holidays ───────────────
+def _holiday_viewer_for_user(
+    db: Session,
+    tenant_id: int,
+    current_user: CurrentUser,
+) -> tuple[str, set[tuple[int, int | None]]]:
+    """Class scope used to decide which holidays appear on this user's dashboard.
+
+    Students and parents are limited to their own class and division, matching
+    the holiday calendar. Teachers only see holidays for classes they teach.
+    """
+    teacher = (
+        db.query(Teacher)
+        .filter(Teacher.tenant_id == tenant_id)
+        .filter((Teacher.user_id == current_user.id) | (Teacher.email == current_user.email))
+        .filter(Teacher.is_deleted == False)  # noqa: E712
+        .first()
+    )
+    teacher_id = int(teacher.id) if teacher is not None and teacher.id is not None else None
+    ctx = resolve_homework_viewer_context(
+        db,
+        tenant_id=tenant_id,
+        user_id=current_user.id,
+        email=current_user.email or "",
+        legacy_role=current_user.role,
+        teacher_id=teacher_id,
+    )
+    scopes = {
+        (int(scope.class_id), int(scope.class_division_id) if scope.class_division_id is not None else None)
+        for scope in ctx.scopes
+    }
+    return ctx.kind, scopes
+
+
 def _fetch_recent_notices(
     db: Session,
     tenant_id: int,
     limit: int = 10,
     viewer_context: NoticeViewerContext | None = None,
+    current_user: CurrentUser | None = None,
 ) -> List[RecentNoticeItem]:
     """Fetch recent published notices and upcoming holidays in the current month."""
 
@@ -119,6 +159,12 @@ def _fetch_recent_notices(
         else:
             month_end = date(today.year, today.month + 1, 1) - timedelta(days=1)
 
+        # Class filter matches the holiday calendar. Admins pass no user and see every holiday.
+        viewer_kind: str | None = None
+        viewer_scopes: set[tuple[int, int | None]] = set()
+        if current_user is not None:
+            viewer_kind, viewer_scopes = _holiday_viewer_for_user(db, tenant_id, current_user)
+
         holidays = (
             db.query(Holiday)
             .filter(Holiday.tenant_id == tenant_id)
@@ -127,21 +173,36 @@ def _fetch_recent_notices(
             .filter(Holiday.start_date <= month_end)
             # Upcoming first: 15 Aug, then 28 Aug, then 30 Aug, …
             .order_by(Holiday.start_date.asc())
-            .limit(limit)
             .all()
         )
         for h in holidays:
+            if viewer_kind is not None:
+                aud, class_ids, division_ids, _, _, _ = unpack_holiday_description(h.description)
+                audience_type = (aud or "STUDENT").strip().upper()
+                if not holiday_visible_for_viewer(
+                    audience_type=audience_type,
+                    class_ids=class_ids,
+                    division_ids=division_ids,
+                    viewer_kind=viewer_kind,
+                    viewer_scopes=viewer_scopes,
+                ):
+                    continue
+
             holiday_sort_date = h.start_date if h.start_date is not None else date.max
+            notice_type = dashboard_notice_type_for_holiday(
+                str(h.holiday_type) if h.holiday_type else None,
+                h.description,
+            )
 
             result.append(RecentNoticeItem(
                 id=h.id,  # type: ignore[arg-type]
                 title=h.holiday_name,  # type: ignore[arg-type]
-                notice_type="HOLIDAY",
+                notice_type=notice_type,
                 item_type="holiday",
                 published_at=(
                     h.start_date.strftime("%d %b %Y") if h.start_date is not None else None
                 ),
-                priority="Normal",
+                priority=_priority(notice_type),
             ))
             sort_dates[("holiday", int(h.id))] = holiday_sort_date  # type: ignore[arg-type]
     except Exception as e:
@@ -785,7 +846,7 @@ def _build_teacher_dashboard(
                 absentees_list=[],
                 weekly_trend=[WeeklyTrendPoint(date="Mon", present_rate=100.0)],
                 recent_notices=_fetch_recent_notices(
-                    db, tenant_id, viewer_context=notice_viewer_context
+                    db, tenant_id, viewer_context=notice_viewer_context, current_user=current_user
                 ),
                 dashboard_mode="subject_focused",
                 can_mark_attendance=False,
@@ -952,7 +1013,14 @@ def _build_teacher_dashboard(
         else:
             hw_query = hw_query.filter(Homework.teacher_id == teacher_id)
 
-        hw_rows = hw_query.order_by(Homework.assigned_date.desc()).limit(8).all()
+        # Dashboard shows only the last two calendar days (yesterday and today).
+        hw_window_start = today - timedelta(days=1)
+        hw_query = hw_query.filter(
+            Homework.assigned_date >= hw_window_start,
+            Homework.assigned_date <= today,
+        )
+
+        hw_rows = hw_query.order_by(Homework.assigned_date.desc(), Homework.id.desc()).all()
         for hw in hw_rows:
             hw_id = typing_cast(int, hw.id)
             hw_title = typing_cast(str, hw.title)
@@ -978,7 +1046,7 @@ def _build_teacher_dashboard(
         absentees_list=absentees,
         weekly_trend=weekly_points,
         recent_notices=_fetch_recent_notices(
-            db, tenant_id, limit=5, viewer_context=notice_viewer_context
+            db, tenant_id, limit=5, viewer_context=notice_viewer_context, current_user=current_user
         ),
         recent_homework=hw_items,
         dashboard_mode=dashboard_mode,
@@ -1138,6 +1206,38 @@ def _build_student_dashboard(
         except Exception as e:
             logger.warning(f"Could not fetch homework count: {e}")
 
+    today_homework: list[TeacherHomeworkItem] = []
+    if student.class_id is not None:
+        try:
+            today_hw_q = (
+                db.query(Homework)
+                .filter(Homework.tenant_id == tenant_id)
+                .filter(Homework.class_id == student.class_id)
+                .filter(Homework.status.in_(tuple(DB_LIVE_HOMEWORK_STATUSES)))
+                .filter(Homework.is_deleted == False)
+                .filter(Homework.assigned_date == today)
+            )
+            if student.class_division_id is not None:
+                today_hw_q = today_hw_q.filter(
+                    or_(
+                        Homework.class_division_id == student.class_division_id,
+                        Homework.class_division_id.is_(None),
+                    )
+                )
+            for hw in today_hw_q.order_by(Homework.id.desc()).all():
+                today_homework.append(TeacherHomeworkItem(
+                    id=int(hw.id),
+                    title=str(hw.title),
+                    subject_name=hw.subject.name if hw.subject else None,
+                    class_name=hw.class_model.name if hw.class_model else None,
+                    division_name=hw.division.division_name if hw.division else None,
+                    assigned_date=hw.assigned_date.strftime("%d %b %Y") if hw.assigned_date else None,
+                    submission_date=hw.submission_date.strftime("%d %b %Y") if hw.submission_date else None,
+                    status=from_db_homework_status(hw.status),
+                ))
+        except Exception as e:
+            logger.warning(f"Could not fetch today's homework: {e}")
+
     # Resolve class teacher
     class_teacher: Optional[str] = None
     if student.class_id is not None and student.class_division_id is not None:
@@ -1177,8 +1277,9 @@ def _build_student_dashboard(
         fee_status=fee_status,
         class_teacher=class_teacher,
         homework=homework_summary,
+        today_homework=today_homework,
         recent_notices=_fetch_recent_notices(
-            db, tenant_id, limit=5, viewer_context=notice_viewer_context
+            db, tenant_id, limit=5, viewer_context=notice_viewer_context, current_user=current_user
         ),
     )
     return DashboardResponse(role=role_str, data=student_data)

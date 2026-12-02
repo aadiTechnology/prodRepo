@@ -207,6 +207,7 @@ class StudentDashboardResponse(BaseModel):
     fee_status: StudentFeeStatus
     class_teacher: Optional[str] = None
     homework: StudentHomeworkSummary = Field(default_factory=StudentHomeworkSummary)
+    today_homework: List[TeacherHomeworkItem] = Field(default_factory=list)
     recent_notices: List[RecentNoticeItem] = Field(default_factory=list)
 
 DashboardDataUnion = Annotated[

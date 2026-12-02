@@ -46,7 +46,10 @@ export function createNoticeListConfig({
           <Typography
             variant="body2"
             sx={{
+              fontFamily: "inherit",
+              fontStyle: "inherit",
               fontWeight: "inherit",
+              color: "inherit",
               maxWidth: 280,
               overflow: "hidden",
               textOverflow: "ellipsis",
