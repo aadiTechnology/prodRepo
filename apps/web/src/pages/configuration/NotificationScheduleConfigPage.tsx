@@ -428,14 +428,18 @@ function ModuleConfigCard({
         <ConfigRow
           key={row.id}
           primary={row.primary}
-          secondary={row.secondary}
+          secondary={
+            moduleActive
+              ? row.secondary
+              : "Off while this notification type is disabled"
+          }
           end={
             <LabeledSwitch
-              label="ON"
-              checked
+              label={moduleActive ? "ON" : "OFF"}
+              checked={moduleActive}
               disabled
               onChange={() => {
-                /* always on */
+                /* follows reminder / day toggles; not an independent channel */
               }}
               inputTestId={`checkbox-${moduleKey}-in-app`}
               sx={SWITCH_SX}

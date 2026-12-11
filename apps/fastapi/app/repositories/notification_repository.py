@@ -369,6 +369,24 @@ def update_settings(
     return row
 
 
+def apply_fee_due_schedule_visibility(
+    query: Query,
+    *,
+    fee_reminder_enabled: bool = True,
+    fee_day_enabled: bool = True,
+) -> Query:
+    """Hide scheduled fee due/overdue inbox rows when that event is turned off.
+
+    Keys look like ``fee:{installment_id}:day|reminder:{date}``.
+    Payment lifecycle keys (``fee:pending|approved|rejected``) stay visible.
+    """
+    if not fee_day_enabled:
+        query = query.filter(~UserNotification.source_key.like("fee:%:day:%"))
+    if not fee_reminder_enabled:
+        query = query.filter(~UserNotification.source_key.like("fee:%:reminder:%"))
+    return query
+
+
 def list_notifications(
     db: Session,
     *,
@@ -378,6 +396,8 @@ def list_notifications(
     page: int = 0,
     size: int = 50,
     viewer_context: HomeworkViewerContext | None = None,
+    fee_reminder_enabled: bool = True,
+    fee_day_enabled: bool = True,
 ) -> Tuple[List[UserNotification], int]:
     if not enabled_modules:
         return [], 0
@@ -387,6 +407,11 @@ def list_notifications(
         UserNotification.user_id == user_id,
         UserNotification.is_deleted == False,  # noqa: E712
         UserNotification.module.in_(list(enabled_modules)),
+    )
+    query = apply_fee_due_schedule_visibility(
+        query,
+        fee_reminder_enabled=fee_reminder_enabled,
+        fee_day_enabled=fee_day_enabled,
     )
     query = apply_inbox_entity_visibility(
         query, tenant_id=tenant_id, viewer_context=viewer_context
@@ -409,6 +434,8 @@ def count_unread(
     user_id: int,
     enabled_modules: Sequence[str],
     viewer_context: HomeworkViewerContext | None = None,
+    fee_reminder_enabled: bool = True,
+    fee_day_enabled: bool = True,
 ) -> int:
     if not enabled_modules:
         return 0
@@ -418,6 +445,11 @@ def count_unread(
         UserNotification.is_deleted == False,  # noqa: E712
         UserNotification.is_read == False,  # noqa: E712
         UserNotification.module.in_(list(enabled_modules)),
+    )
+    query = apply_fee_due_schedule_visibility(
+        query,
+        fee_reminder_enabled=fee_reminder_enabled,
+        fee_day_enabled=fee_day_enabled,
     )
     query = apply_inbox_entity_visibility(
         query, tenant_id=tenant_id, viewer_context=viewer_context

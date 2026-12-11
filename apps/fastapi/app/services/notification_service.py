@@ -1899,6 +1899,17 @@ def update_settings(
     return _settings_to_response(updated)
 
 
+def _fee_due_schedule_flags(db: Session, tenant_id: int) -> tuple[bool, bool]:
+    """(reminder_enabled, day_enabled). Missing config keeps the default of on."""
+    row = repo.get_schedule_config(db, tenant_id=tenant_id)
+    if row is None:
+        return True, True
+    return (
+        bool(getattr(row, "fee_reminder_enabled", True)),
+        bool(getattr(row, "fee_day_enabled", True)),
+    )
+
+
 def list_notifications(
     db: Session,
     *,
@@ -1926,6 +1937,7 @@ def list_notifications(
         email=email,
     )
     enabled = _enabled_modules_from_settings(settings_row)
+    fee_reminder_enabled, fee_day_enabled = _fee_due_schedule_flags(db, tid)
     rows, total = repo.list_notifications(
         db,
         tenant_id=tid,
@@ -1934,6 +1946,8 @@ def list_notifications(
         page=page,
         size=size,
         viewer_context=viewer_context,
+        fee_reminder_enabled=fee_reminder_enabled,
+        fee_day_enabled=fee_day_enabled,
     )
     return NotificationListResponse(
         items=[_to_response(r) for r in rows],
@@ -1968,12 +1982,15 @@ def get_unread_count(
         email=email,
     )
     enabled = _enabled_modules_from_settings(settings_row)
+    fee_reminder_enabled, fee_day_enabled = _fee_due_schedule_flags(db, tid)
     count = repo.count_unread(
         db,
         tenant_id=tid,
         user_id=user_id,
         enabled_modules=enabled,
         viewer_context=viewer_context,
+        fee_reminder_enabled=fee_reminder_enabled,
+        fee_day_enabled=fee_day_enabled,
     )
     return NotificationCountResponse(count=count)
 
