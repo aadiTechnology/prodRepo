@@ -26,6 +26,7 @@ _DASHBOARD_NOTICE_TYPE_BY_LABEL = {
 }
 
 
+
 def holiday_visible_for_viewer(
     *,
     audience_type: str,
